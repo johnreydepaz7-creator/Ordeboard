@@ -531,7 +531,7 @@ function App() {
       {authMode === 'reset' && <form className="login-card" onSubmit={resetForgottenPassword}>
         <div className="symbol"><KeyRound size={20}/></div>
         <h2>Create a new password</h2>
-        <p className="auth-description">Your reset link expires 15 minutes after it was requested.</p>
+        <p className="auth-description">Your reset link expires 5 minutes after it was requested.</p>
         <label htmlFor="new-recovery-password">New password (at least 12 characters)</label>
         <input id="new-recovery-password" type="password" autoComplete="new-password" minLength={12} maxLength={128} required value={newPassword} onChange={e => setNewPassword(e.target.value)}/>
         <label htmlFor="repeat-recovery-password">Confirm new password</label>

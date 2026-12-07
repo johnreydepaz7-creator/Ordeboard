@@ -88,7 +88,7 @@ account where App Passwords are not available.
 - [ ] Owner account can receive a reset link.
 - [ ] Staff account can receive a reset link.
 - [ ] Missing or inactive account receives the same generic response (no account enumeration message).
-- [ ] Link becomes invalid after 15 minutes.
+- [ ] Link becomes invalid 5 minutes after the request.
 - [ ] Link becomes invalid immediately after being used once.
 - [ ] Password confirmation must match and the password must contain 12–128 characters.
 - [ ] The new password cannot be identical to the current password.

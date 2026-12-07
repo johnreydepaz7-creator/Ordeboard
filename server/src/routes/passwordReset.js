@@ -9,7 +9,7 @@ import { tokenHash } from '../security/sessionHelpers.js';
 import { sendResetEmail, emailIsConfigured } from '../security/mailer.js';
 
 const router = Router();
-const FIFTEEN_MINUTES = 15 * 60 * 1000;
+const RESET_LIFETIME_MS = 5 * 60 * 1000;
 const ONE_MINUTE = 60 * 1000;
 const tokenSchema = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
 const requestSchema = z.object({ email: z.string().trim().email().max(254) }).strict();
@@ -46,7 +46,7 @@ router.post('/request', async (request, response, next) => {
       ],
     }, { $set: {
       resetTokenHash: hashed,
-      resetExpiresAt: new Date(now.getTime() + FIFTEEN_MINUTES),
+      resetExpiresAt: new Date(now.getTime() + RESET_LIFETIME_MS),
       resetRequestedAt: now,
     } });
     if (!updated.modifiedCount) return response.json({ message: genericMessage });
@@ -82,15 +82,19 @@ router.post('/confirm', async (request, response, next) => {
     const parsed = confirmSchema.safeParse(request.body);
     if (!parsed.success) return response.status(400).json({ message: 'Enter a valid reset link and a 12–128 character password.' });
     const hashed = tokenHash(parsed.data.token);
-    const condition = { resetTokenHash: hashed, resetExpiresAt: { $gt: new Date() }, active: true };
-    const user = await User.findOne(condition).select('+passwordHash');
+    function validLink() {
+      const now = Date.now();
+      return { resetTokenHash: hashed, resetExpiresAt: { $gt: new Date(now) },
+        resetRequestedAt: { $gt: new Date(now - RESET_LIFETIME_MS) }, active: true };
+    }
+    const user = await User.findOne(validLink()).select('+passwordHash');
     if (!user) return response.status(400).json({ message: 'This reset link has expired or has already been used. Request a new link.' });
     if (await bcrypt.compare(parsed.data.newPassword, user.passwordHash)) {
       return response.status(400).json({ message: 'Choose a password different from your current one.' });
     }
     const passwordHash = await bcrypt.hash(parsed.data.newPassword, 12);
     // Atomic condition: parallel requests cannot redeem the same token twice.
-    const changed = await User.updateOne({ _id: user._id, ...condition }, {
+    const changed = await User.updateOne({ _id: user._id, ...validLink() }, {
       $set: { passwordHash },
       $inc: { sessionVersion: 1 },
       $unset: { resetTokenHash: '', resetExpiresAt: '', resetRequestedAt: '' },

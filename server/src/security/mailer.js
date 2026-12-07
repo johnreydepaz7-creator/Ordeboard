@@ -149,7 +149,7 @@ export async function sendResetEmail(recipient, link) {
   return sendMessage(recipient, 'Reset your OrderBoard password', [
     'A password reset was requested for your OrderBoard account.', '',
     'Open this link to create a new password:', link, '',
-    'This link expires in 15 minutes and can only be used once.',
+    'This link expires in 5 minutes and can only be used once.',
     'If you did not request this, you can ignore this email.',
     'Your current password will not change unless the link is used.',
   ]);
