@@ -9,7 +9,7 @@ const number = new Intl.NumberFormat('en-PH');
 const views = ['Daily', 'Weekly', 'Monthly'];
 
 // Date strings already represent Manila calendar days. Use UTC for calendar arithmetic.
-function groupTrend({ from, to, trend }, view) {
+export function groupTrend({ from, to, trend }, view) {
   const records = new Map(trend.map(day => [day.date, day]));
   const periods = new Map();
   const end = Date.parse(to);
@@ -47,8 +47,7 @@ function periodLabel(period) {
     : fullDate.formatRange(period.from, period.to);
 }
 
-export default function SalesTrends({ report }) {
-  const [view, setView] = useState('Daily');
+export default function SalesTrends({ report, view, setView, onRecords }) {
   const [selectedIndex, setSelectedIndex] = useState(0);
   const periods = groupTrend(report, view);
   const selected = periods[selectedIndex];
@@ -96,6 +95,7 @@ export default function SalesTrends({ report }) {
         <div><dt>Expenses</dt><dd>{peso.format(selected.expenses / 100)}</dd></div>
         <div><dt>Paid orders</dt><dd>{number.format(selected.orders)}</dd></div>
       </dl>
+      <button className="status-button" onClick={() => onRecords({ title: periodLabel(selected), from: new Date(selected.from).toISOString().slice(0, 10), to: new Date(selected.to).toISOString().slice(0, 10) })}>View records</button>
     </div>
     {report.trend.length === 0 && <p>No sales or expenses recorded for this date range.</p>}
     <div className="report-legend"><span>■ Sales</span><span>■ Expenses</span></div>
