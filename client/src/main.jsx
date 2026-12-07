@@ -245,6 +245,14 @@ function SecurityCenter({ onSignedOut, active }) {
 
 // Main app: login screen when signed out, dashboard when signed in.
 function App() {
+  // Email links can open in an existing tab. Re-run startup with the new fragment.
+  useEffect(() => {
+    function openAccountLink() {
+      if (/^#(reset|verify-email)=/.test(window.location.hash)) window.location.reload();
+    }
+    window.addEventListener('hashchange', openAccountLink);
+    return () => window.removeEventListener('hashchange', openAccountLink);
+  }, []);
   const [user, setUser] = useState(null);
   const [checking, setChecking] = useState(true);
   const [email, setEmail] = useState('');
