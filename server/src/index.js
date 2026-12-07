@@ -14,7 +14,7 @@ import passwordResetRoutes from './routes/passwordReset.js';
 import emailChangeRoutes from './routes/emailChange.js';
 import User from './models/User.js';
 import Order from './models/Order.js';
-import { emailIsConfigured } from './security/mailer.js';
+import { emailConfigurationIssue } from './security/mailer.js';
 import staffRoutes from './routes/staff.js';
 import securityRoutes from './routes/security.js';
 import orderRoutes from './routes/orders.js';
@@ -153,6 +153,7 @@ startForecastArchive();
 // Accept order writes only after MongoDB enforces submission-key uniqueness.
 await Order.createIndexes();
 if (!await User.exists({})) console.warn('No accounts detected. Restore a database backup or run the local create-owner command to initialize OrderBoard.');
-if (!emailIsConfigured()) console.warn('Account emails are disabled. See the email configuration in README.md.');
+const mailIssue = emailConfigurationIssue();
+if (mailIssue) console.warn('Account emails are disabled.', mailIssue);
 const port = Number(process.env.PORT || 4000);
 app.listen(port, '0.0.0.0', () => console.log(`OrderBoard running on port ${port}`));
