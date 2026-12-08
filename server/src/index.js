@@ -13,6 +13,7 @@ import authRoutes from './routes/auth.js';
 import passwordResetRoutes from './routes/passwordReset.js';
 import emailChangeRoutes from './routes/emailChange.js';
 import User from './models/User.js';
+import InventoryItem from './models/InventoryItem.js';
 import Order from './models/Order.js';
 import { emailConfigurationIssue } from './security/mailer.js';
 import staffRoutes from './routes/staff.js';
@@ -151,7 +152,7 @@ app.use((error, _request, response, _next) => {
 await mongoose.connect(process.env.MONGODB_URI);
 startForecastArchive();
 // Accept order writes only after MongoDB enforces submission-key uniqueness.
-await Order.createIndexes();
+await Promise.all([Order.createIndexes(), InventoryItem.createIndexes()]);
 if (!await User.exists({})) console.warn('No accounts detected. Restore a database backup or run the local create-owner command to initialize OrderBoard.');
 const mailIssue = emailConfigurationIssue();
 if (mailIssue) console.warn('Account emails are disabled.', mailIssue);

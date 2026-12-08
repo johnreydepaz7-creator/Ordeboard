@@ -20,6 +20,8 @@ export default function Finance({ request, active = true }) {
   const [loadError, setLoadError] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const pendingExpense = useRef(null);
+  const submitting = useRef(false);
   const descriptionInput = useRef(null);
   const wasActive = useRef(active);
   const loadVersion = useRef(0);
@@ -61,7 +63,8 @@ export default function Finance({ request, active = true }) {
 
   async function save(event) {
     event.preventDefault();
-    if (busy) return;
+    if (submitting.current) return;
+    submitting.current = true;
     setBusy(true);
     setError('');
     setNotice('');
@@ -73,11 +76,13 @@ export default function Finance({ request, active = true }) {
         setEditing(null);
         setNotice('Expense updated.');
       } else {
+        if (pendingExpense.current?.body !== body) pendingExpense.current = { body, key: crypto.randomUUID() };
         await request('/api/finance/expenses', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Idempotency-Key': crypto.randomUUID() },
+          headers: { 'Content-Type': 'application/json', 'Idempotency-Key': pendingExpense.current.key },
           body,
         });
+        pendingExpense.current = null;
         setDraft(previous => ({ ...previous, description: '', amount: '' }));
         setNotice('Expense saved.');
       }
@@ -85,6 +90,7 @@ export default function Finance({ request, active = true }) {
     } catch (error) {
       setError(error.message);
     } finally {
+      submitting.current = false;
       setBusy(false);
     }
   }

@@ -1,15 +1,50 @@
 import { Router } from 'express';
 import mongoose from 'mongoose';
 import { z } from 'zod';
-import InventoryItem from '../models/InventoryItem.js';
+import InventoryItem, { inventoryIdentity } from '../models/InventoryItem.js';
 import StockMovement from '../models/StockMovement.js';
 import { requireAuth } from '../middleware/auth.js';
 const router=Router();router.use(requireAuth);
 const idOk=id=>mongoose.isValidObjectId(id);
 const itemFields=z.object({name:z.string().trim().min(1).max(120),unit:z.string().trim().min(1).max(30),reorderLevel:z.number().int().min(0).max(100000000)}).strict();
 router.get('/',async(req,res,next)=>{try{const items=await InventoryItem.find({active:true}).sort({name:1}).limit(500).lean();res.json({items});}catch(e){next(e);}});
-router.post('/',async(req,res,next)=>{try{const data=itemFields.safeParse(req.body);if(!data.success)return res.status(400).json({message:'Check inventory item fields.'});const item=await InventoryItem.create({...data.data,createdBy:req.user.id});res.status(201).json({item});}catch(e){next(e);}});
-router.patch('/:id',async(req,res,next)=>{try{if(!idOk(req.params.id))return res.status(400).json({message:'Invalid item ID.'});const data=itemFields.safeParse(req.body);if(!data.success)return res.status(400).json({message:'Check inventory item fields.'});const item=await InventoryItem.findOneAndUpdate({_id:req.params.id,active:true},{$set:data.data},{new:true,runValidators:true});if(!item)return res.status(404).json({message:'Item not found.'});res.json({item});}catch(e){next(e);}});
+async function saveItem(req, res, next) {
+  const id = req.params.id;
+  if (id && !idOk(id)) return res.status(400).json({ message: 'Invalid item ID.' });
+  const parsed = itemFields.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ message: 'Check the item name, unit and low-stock threshold.' });
+  const data = parsed.data;
+  const nameUnitKey = inventoryIdentity(data.name, data.unit);
+  const duplicate = () => res.status(409).json({ message: 'An inventory item with this name and unit already exists.' });
+  try {
+    // Earlier records have no identity key. Preserve their stock and movement IDs.
+    const legacy = await InventoryItem.find({ active: true, nameUnitKey: null })
+      .select('name unit').lean();
+    const legacyMatch = legacy.some(row => String(row._id) !== id && inventoryIdentity(row.name, row.unit) === nameUnitKey);
+    if (legacyMatch) {
+      // Allow edits to an existing legacy duplicate without renaming it.
+      const current = legacy.find(row => String(row._id) === id);
+      if (!current || inventoryIdentity(current.name, current.unit) !== nameUnitKey) return duplicate();
+      const item = await InventoryItem.findOneAndUpdate({ _id: id, active: true, nameUnitKey: null, name: current.name, unit: current.unit },
+        { $set: data }, { new: true, runValidators: true });
+      if (!item) return res.status(409).json({ message: 'Item changed. Refresh and try again.' });
+      return res.json({ item });
+    }
+    const fields = { ...data, nameUnitKey };
+    if (!id) {
+      const item = await InventoryItem.create({ ...fields, createdBy: req.user.id });
+      return res.status(201).json({ item });
+    }
+    const item = await InventoryItem.findOneAndUpdate({ _id: id, active: true }, { $set: fields }, { new: true, runValidators: true });
+    if (!item) return res.status(404).json({ message: 'Item not found.' });
+    res.json({ item });
+  } catch (error) {
+    if (error.code === 11000) return duplicate();
+    next(error);
+  }
+}
+router.post('/', saveItem);
+router.patch('/:id', saveItem);
 // Conditional atomic stock changes prevent stock from falling below zero.
 // A unique request key prevents the same submission from being applied twice.
 router.post('/:id/movements',async(req,res,next)=>{try{

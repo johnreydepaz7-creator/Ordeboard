@@ -4,10 +4,43 @@ export default function Inventory({request,active=true}){
  const [items,setItems]=useState([]),[name,setName]=useState(''),[unit,setUnit]=useState('pcs'),[level,setLevel]=useState(5),[qty,setQty]=useState({}),[reason,setReason]=useState({}),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false),[history,setHistory]=useState({}),[edit,setEdit]=useState(null);
  async function load(force=false){try{setItems((await request('/api/inventory',force?{refresh:true}:{})).items);setError('');}catch(e){setError(e.message);}}
  useEffect(()=>{load();},[]);
- async function add(e){e.preventDefault();setBusy(true);try{await request('/api/inventory',{method:'POST',body:JSON.stringify({name,unit,reorderLevel:Number(level)})});setName('');setNotice('Item added.');await load();}catch(e){setError(e.message);}finally{setBusy(false);}}
- async function move(item,sign){const num=Number(qty[item._id]);if(!Number.isInteger(num)||num<=0)return setError('Enter a positive whole number.');setBusy(true);try{await request(`/api/inventory/${item._id}/movements`,{method:'POST',headers:{'Content-Type':'application/json','Idempotency-Key':crypto.randomUUID()},body:JSON.stringify({delta:sign*num,reason:reason[item._id]||'Stock adjustment'})});setNotice('Stock transaction recorded.');setQty({...qty,[item._id]:''});await load();}catch(e){setError(e.message);}finally{setBusy(false);}}
+ function checkItem(entry) {
+   const normalize = text => text.trim().replace(/\s+/g, ' ').toLowerCase();
+   const normalizeName = text => text.replace(/\s+/g, '').toLowerCase();
+   if (!normalizeName(entry.name) || !normalize(entry.unit)) return 'Enter an item name and unit.';
+   if (items.some(item => item._id !== entry._id && normalizeName(item.name) === normalizeName(entry.name) && normalize(item.unit) === normalize(entry.unit))) {
+     const original = entry._id && items.find(item => item._id === entry._id);
+     if (!original || normalizeName(original.name) !== normalizeName(entry.name) || normalize(original.unit) !== normalize(entry.unit))
+       return 'An inventory item with this name and unit already exists.';
+   }
+   return '';
+ }
+ async function add(e){e.preventDefault();const problem=checkItem({name,unit});if(problem)return setError(problem);setBusy(true);try{await request('/api/inventory',{method:'POST',body:JSON.stringify({name,unit,reorderLevel:Number(level)})});setName('');setNotice('Item added.');await load();}catch(e){setError(e.message);}finally{setBusy(false);}}
+ const pendingMoves = useRef(new Map());
+ const moving = useRef(false);
+ async function move(item, sign) {
+   if (moving.current) return;
+   const quantity = Number(qty[item._id]);
+   if (!Number.isSafeInteger(quantity) || quantity <= 0 || quantity > 100000000) return setError('Enter a whole quantity between 1 and 100,000,000.');
+   const body = JSON.stringify({ delta: sign * quantity, reason: reason[item._id]?.trim() || 'Stock adjustment' });
+   const signature = JSON.stringify([item._id, body]);
+   const key = pendingMoves.current.get(signature) || crypto.randomUUID();
+   pendingMoves.current.set(signature, key);
+   moving.current = true;
+   setBusy(true);
+   setError('');
+   try {
+     await request(`/api/inventory/${item._id}/movements`, { method: 'POST',
+       headers: { 'Content-Type': 'application/json', 'Idempotency-Key': key }, body });
+     pendingMoves.current.delete(signature);
+     setNotice('Stock transaction recorded.');
+     setQty(previous => ({ ...previous, [item._id]: '' }));
+     await load();
+   } catch (error) { setError(error.message); }
+   finally { moving.current = false; setBusy(false); }
+ }
  async function viewHistory(item){try{const r=await request(`/api/inventory/${item._id}/movements`);setHistory(p=>({...p,[item._id]:r.movements}));}catch(e){setError(e.message);}}
- async function saveEdit(e){e.preventDefault();setBusy(true);try{await request(`/api/inventory/${edit._id}`,{method:'PATCH',body:JSON.stringify({name:edit.name,unit:edit.unit,reorderLevel:Number(edit.reorderLevel)})});setEdit(null);setNotice('Item updated.');await load();}catch(e){setError(e.message);}finally{setBusy(false);}}
+ async function saveEdit(e){e.preventDefault();const problem=checkItem(edit);if(problem)return setError(problem);setBusy(true);try{await request(`/api/inventory/${edit._id}`,{method:'PATCH',body:JSON.stringify({name:edit.name,unit:edit.unit,reorderLevel:Number(edit.reorderLevel)})});setEdit(null);setNotice('Item updated.');await load();}catch(e){setError(e.message);}finally{setBusy(false);}}
   const wasActive = useRef(active);
   useEffect(() => {
     if (active && !wasActive.current) load(true);
