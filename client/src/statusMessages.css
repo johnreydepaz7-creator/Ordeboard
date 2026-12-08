@@ -16,15 +16,17 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
-  padding: 12px;
-  background: var(--surface, white);
-  color: var(--ink, #242523);
-  border: 1px solid var(--control-line, #bbb);
-  border-left: 4px solid #53765e;
+  padding: 14px;
+  background: #213b32;
+  color: white;
+  border: 1px solid #53765e;
+  border-left: 6px solid #85d5ac;
   border-radius: 7px;
   box-shadow: 0 3px 12px #0002;
-  font-size: 14px;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.45;
   overflow-wrap: anywhere;
 }
-.status-message-box[data-kind="alert"] { border-left-color: #b44130; }
-.status-message-box > button { border: 0; background: transparent; color: inherit; cursor: pointer; font-size: 20px; line-height: 1; padding: 2px 5px; }
+.status-message-box[data-kind="alert"] { background: #652e29; border-color: #9f5147; border-left-color: #ffac98; }
+.status-message-box > button { border: 1px solid currentColor; border-radius: 5px; background: transparent; color: inherit; cursor: pointer; font-size: 20px; line-height: 1; min-width: 30px; min-height: 30px; }
