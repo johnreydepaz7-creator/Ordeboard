@@ -1,3 +1,4 @@
+import StatusMessage from './StatusMessage.jsx';
 import React, { useEffect, useRef, useState } from 'react';
 import { Bell, CalendarDays, ChevronRight, RefreshCw } from 'lucide-react';
 import './schedule.css';
@@ -71,9 +72,9 @@ function Reminders({ reminders, error, truncated, onClose }) {
       <form method="dialog"><button type="submit" className="status-button">Close</button></form>
     </header>
     <div className="schedule-reminder-scroll" tabIndex={0} role="region" aria-label="Reminder list">
-      {error && <p role="alert" className="error">{error}</p>}
-      {truncated && <p role="status">Some reminders may be missing. The list shows up to 100 per work type.</p>}
-      {!reminders && !error && <p role="status">Loading reminders…</p>}
+      {error && <StatusMessage role="alert">{error}</StatusMessage>}
+      {truncated && <StatusMessage>Some reminders may be missing. The list shows up to 100 per work type.</StatusMessage>}
+      {!reminders && !error && <StatusMessage>Loading reminders…</StatusMessage>}
       {reminders?.length === 0 && !error && <p>No due or overdue work found.</p>}
       {reminders?.length > 0 && <ul className="schedule-entries">
         {reminders.map(entry => <li className="schedule-reminder-item" key={entry.type + entry.id}>
@@ -169,9 +170,9 @@ export default function Schedule({ request, navigate, active = true }) {
           </div>
         </div>
       </header>
-      {error && <div role="alert" className="error schedule-feedback">{error}</div>}
-      {truncated && <p className="schedule-feedback" role="status">Many records found. Narrow the date range to see all entries.</p>}
-      {loading && !hasLoaded ? <p className="schedule-feedback" role="status">Loading schedule…</p>
+      {error && <StatusMessage role="alert">{error}</StatusMessage>}
+      {truncated && <StatusMessage>Many records found. Narrow the date range to see all entries.</StatusMessage>}
+      {loading && !hasLoaded ? <StatusMessage>Loading schedule…</StatusMessage>
         : items.length > 0 ? <DaySchedule items={items} navigate={navigate}/>
         : !error && <p className="schedule-feedback">No upcoming scheduled work in this period.</p>}
     </section>

@@ -1,3 +1,4 @@
+import StatusMessage from './StatusMessage.jsx';
 // OrderBoard React frontend. React components are functions returning JSX (page layout).
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -86,8 +87,8 @@ function StaffHistoryDialog({ person, onClose }) {
       </form>
     </header>
     <div className="staff-history-body">
-      {error ? <p role="alert" className="error">{error}</p>
-        : history === null ? <p role="status">Loading login history…</p>
+      {error ? <StatusMessage role="alert">{error}</StatusMessage>
+        : history === null ? <StatusMessage>Loading login history…</StatusMessage>
         : history.length === 0 ? <p>No login history yet.</p>
         : <div className="staff-list">
           {history.map(event => <div className="staff-record" key={event.id}>
@@ -112,7 +113,7 @@ function StaffManager({active}){
  useEffect(()=>{if(active && !staffWasActive.current) load(true);if(!active) setSelectedHistory(null);staffWasActive.current=active;},[active]);
  async function create(e){e.preventDefault();setSaving(true);setError('');setNotice('');try{await request('/api/staff',{method:'POST',body:JSON.stringify({name,email,password})});setName('');setEmail('');setPassword('');setNotice('Staff account created successfully.');await load();}catch(e){setError(e.message);}finally{setSaving(false);}}
  async function toggle(person){if(!window.confirm(`${person.active?'Deactivate':'Reactivate'} ${person.name}?`))return;setSaving(true);setError('');setNotice('');try{await request(`/api/staff/${person.id}/status`,{method:'PATCH',body:JSON.stringify({active:!person.active})});setNotice('Staff status updated.');await load();}catch(e){setError(e.message);}finally{setSaving(false);}}
- return <div className="staff-layout"><section className="staff-panel"><h3><UserPlus size={19}/> Create staff account</h3><p>Only the Owner can create accounts. Staff passwords are never shown or stored as plain text.</p><form onSubmit={create} className="staff-form"><label>Full name<input required minLength={2} maxLength={100} value={name} onChange={e=>setName(e.target.value)} placeholder="Staff full name"/></label><label>Email address<input type="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="staff@example.com"/></label><label>Temporary password (at least 12 characters)<input type="password" autoComplete="new-password" minLength={12} maxLength={128} required value={password} onChange={e=>setPassword(e.target.value)} placeholder="Choose a unique password"/></label><button className="primary" disabled={saving} type="submit">{saving?'Saving…':'Create staff account'}</button></form></section><section className="staff-panel"><h3><Users size={19}/> Staff accounts</h3><p>Deactivated accounts cannot sign in or continue using protected APIs.</p>{error&&<div role="alert" className="error">{error}</div>}{notice&&<div role="status" className="success-note">{notice}</div>}{loading?<p>Loading staff accounts…</p>:staff.length===0?<p>No staff accounts yet.</p>:<div className="staff-list">{staff.map(person=><div key={person.id} className="staff-record"><div className="staff-person"><strong>{person.name}</strong><span>{person.email}</span><small>{person.active?'Active':'Deactivated'}</small></div><button type="button" className="status-button" aria-haspopup="dialog" onClick={()=>setSelectedHistory(person)}>History</button><button type="button" className="status-button" onClick={()=>revokeStaffSessions(person)}>Sign out devices</button><button type="button" className="status-button" disabled={saving} onClick={()=>toggle(person)}>{person.active?'Deactivate':'Reactivate'}</button></div>)}</div>}</section>
+ return <div className="staff-layout"><section className="staff-panel"><h3><UserPlus size={19}/> Create staff account</h3><p>Only the Owner can create accounts. Staff passwords are never shown or stored as plain text.</p><form onSubmit={create} className="staff-form"><label>Full name<input required minLength={2} maxLength={100} value={name} onChange={e=>setName(e.target.value)} placeholder="Staff full name"/></label><label>Email address<input type="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="staff@example.com"/></label><label>Temporary password (at least 12 characters)<input type="password" autoComplete="new-password" minLength={12} maxLength={128} required value={password} onChange={e=>setPassword(e.target.value)} placeholder="Choose a unique password"/></label><button className="primary" disabled={saving} type="submit">{saving?'Saving…':'Create staff account'}</button></form></section><section className="staff-panel"><h3><Users size={19}/> Staff accounts</h3><p>Deactivated accounts cannot sign in or continue using protected APIs.</p>{error&&<StatusMessage role="alert">{error}</StatusMessage>}{notice&&<StatusMessage>{notice}</StatusMessage>}{loading?<p>Loading staff accounts…</p>:staff.length===0?<p>No staff accounts yet.</p>:<div className="staff-list">{staff.map(person=><div key={person.id} className="staff-record"><div className="staff-person"><strong>{person.name}</strong><span>{person.email}</span><small>{person.active?'Active':'Deactivated'}</small></div><button type="button" className="status-button" aria-haspopup="dialog" onClick={()=>setSelectedHistory(person)}>History</button><button type="button" className="status-button" onClick={()=>revokeStaffSessions(person)}>Sign out devices</button><button type="button" className="status-button" disabled={saving} onClick={()=>toggle(person)}>{person.active?'Deactivate':'Reactivate'}</button></div>)}</div>}</section>
  {active && selectedHistory && <StaffHistoryDialog key={selectedHistory.id} person={selectedHistory} onClose={()=>setSelectedHistory(null)}/>}
  </div>;
 }
@@ -206,8 +207,8 @@ function SecurityCenter({ onSignedOut, active }) {
         <label>New password (12 characters or more)<input type="password" autoComplete="new-password" minLength={12} maxLength={128} required value={newPassword} onChange={e => setNewPassword(e.target.value)}/></label>
         <button type="submit" className="primary" disabled={busy}>Change password</button>
       </form>
-      {error && <div role="alert" className="error">{error}</div>}
-      {notice && <div role="status" className="success-note">{notice}</div>}
+      {error && <StatusMessage role="alert">{error}</StatusMessage>}
+      {notice && <StatusMessage>{notice}</StatusMessage>}
     </section>
     <section className="staff-panel">
       <h3><KeyRound size={19}/> Change sign-in email</h3>
@@ -515,13 +516,13 @@ function App() {
       {authMode === 'login' && <form className="login-card" onSubmit={login}>
         <div className="symbol">OB</div>
         <h2>Sign in to OrderBoard</h2>
-        {initialSetupRequired && <div role="status" className="error">The database has no accounts. An authorized installer must restore a backup or create the initial Owner locally. No online Owner registration is available.</div>}
+        {initialSetupRequired && <StatusMessage>The database has no accounts. An authorized installer must restore a backup or create the initial Owner locally. No online Owner registration is available.</StatusMessage>}
         <label htmlFor="email">Email address</label>
         <input id="email" type="email" autoComplete="username" required value={email} onChange={e => setEmail(e.target.value)} placeholder="name@example.com"/>
         <label htmlFor="password">Password</label>
         <div className="password"><input id="password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" required value={password} onChange={e => setPassword(e.target.value)} placeholder="Enter your password"/><button type="button" aria-label={showPassword ? 'Hide password' : 'Show password'} onClick={() => setShowPassword(!showPassword)}>{showPassword ? <EyeOff size={19}/> : <Eye size={19}/>}</button></div>
         <div className="auth-options"><button type="button" className="auth-text-button" onClick={showForgotPassword}>Forgot password?</button><button type="button" className="auth-text-button" onClick={showEmailHelp}>Lost access to email?</button></div>
-        {error && <div role="alert" className="error"><AlertCircle size={16}/>{error}</div>}
+        {error && <StatusMessage role="alert"><AlertCircle size={16}/>{error}</StatusMessage>}
         <button className="primary" type="submit" disabled={busy}>{busy ? 'Preparing workspace…' : 'Sign in'} <ChevronRight size={18}/></button>
       </form>}
       {authMode === 'forgot' && <form className="login-card" onSubmit={sendResetLink}>
@@ -530,8 +531,8 @@ function App() {
         <p className="auth-description">Enter the email registered to your OrderBoard account. We will send a password reset link if your account is active.</p>
         <label htmlFor="recovery-email">Registered email address</label>
         <input id="recovery-email" type="email" autoComplete="email" maxLength={254} required value={email} onChange={e => setEmail(e.target.value)} placeholder="name@example.com"/>
-        {error && <div role="alert" className="error"><AlertCircle size={16}/>{error}</div>}
-        {recoveryNotice && <div role="status" className="success-note">{recoveryNotice}</div>}
+        {error && <StatusMessage role="alert"><AlertCircle size={16}/>{error}</StatusMessage>}
+        {recoveryNotice && <StatusMessage>{recoveryNotice}</StatusMessage>}
         <button className="primary" type="submit" disabled={busy}>{busy ? 'Sending request…' : 'Email reset link'}</button>
         <button className="auth-text-button auth-back" type="button" onClick={showEmailHelp}>Can’t access that email?</button>
         <button className="auth-text-button auth-back" type="button" onClick={backToLogin}>Back to sign in</button>
@@ -544,7 +545,7 @@ function App() {
         <input id="new-recovery-password" type="password" autoComplete="new-password" minLength={12} maxLength={128} required value={newPassword} onChange={e => setNewPassword(e.target.value)}/>
         <label htmlFor="repeat-recovery-password">Confirm new password</label>
         <input id="repeat-recovery-password" type="password" autoComplete="new-password" minLength={12} maxLength={128} required value={repeatPassword} onChange={e => setRepeatPassword(e.target.value)}/>
-        {error && <div role="alert" className="error"><AlertCircle size={16}/>{error}</div>}
+        {error && <StatusMessage role="alert"><AlertCircle size={16}/>{error}</StatusMessage>}
         <button className="primary" type="submit" disabled={busy}>{busy ? 'Saving new password…' : 'Reset password'}</button>
         <button className="auth-text-button auth-back" type="button" onClick={showForgotPassword}>Request a new link</button>
         <button className="auth-text-button auth-back" type="button" onClick={backToLogin}>Back to sign in</button>
@@ -560,20 +561,20 @@ function App() {
         <div className="symbol"><ShieldCheck size={20}/></div>
         <h2>Confirm new sign-in email</h2>
         <p className="auth-description">This verification link works once and expires 15 minutes after the request. Confirming it will sign out existing sessions.</p>
-        {error && <div role="alert" className="error"><AlertCircle size={16}/>{error}</div>}
+        {error && <StatusMessage role="alert"><AlertCircle size={16}/>{error}</StatusMessage>}
         <button className="primary" type="submit" disabled={busy}>{busy ? 'Confirming…' : 'Confirm new email'}</button>
         <button className="auth-text-button auth-back" type="button" onClick={backToLogin}>Back to sign in</button>
       </form>}
       {authMode === 'emailDone' && <div className="login-card">
         <div className="symbol"><ShieldCheck size={20}/></div>
         <h2>Email updated</h2>
-        <div role="status" className="success-note">{recoveryNotice}</div>
+        <StatusMessage>{recoveryNotice}</StatusMessage>
         <button className="primary" type="button" onClick={backToLogin}>Sign in with new email</button>
       </div>}
       {authMode === 'resetDone' && <div className="login-card">
         <div className="symbol"><ShieldCheck size={20}/></div>
         <h2>Password updated</h2>
-        <div role="status" className="success-note">{recoveryNotice}</div>
+        <StatusMessage>{recoveryNotice}</StatusMessage>
         <p className="auth-description">All old login sessions have been signed out for your security.</p>
         <button className="primary" type="button" onClick={backToLogin}>Return to sign in <ChevronRight size={18}/></button>
       </div>}
@@ -610,10 +611,10 @@ function App() {
         </div>
       </header>
       <div className="content">
-        {offline && <div role="status" className="error" style={{padding:'12px',marginBottom:'12px'}}>
+        {offline && <StatusMessage>
           {online ? 'Waiting for OrderBoard to verify your session.' : 'You are offline.'} You can save order drafts on this browser. Submitting drafts and using the rest of the workspace require a connection.
           {online && <button type="button" className="status-button" onClick={() => setReconnectAttempt(value => value + 1)}>Check connection</button>}
-        </div>}
+        </StatusMessage>}
         {/* Pages are loaded once per signed-in session. Switching sections only
             changes visibility; page state and the first results stay in memory. */}
         <section className="workspace-pane" hidden={displayedPage !== 'Orders & Reservations'}><OrdersAndReservations key={user.id} request={request} navigate={navigate} intent={displayedPage === 'Orders & Reservations' ? intent : null} active={displayedPage === 'Orders & Reservations'} accountId={user.id} offline={offline}/></section>

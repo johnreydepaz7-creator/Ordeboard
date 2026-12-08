@@ -1,3 +1,4 @@
+import StatusMessage from './StatusMessage.jsx';
 // Phase 2.3 Custom Cake Tracking. Forms open in the existing OrderBoard modal style.
 import React, { useEffect, useRef, useState } from 'react';
 import { FilterPills, RefreshButton, SearchField, StatusPill, useDebouncedValue, OperationsHeader, OperationsRow } from './WorkflowUI.jsx';
@@ -101,11 +102,11 @@ export default function CakeProduction({ request, navigate, intent, active = tru
   return <div className="orders-module">
     <div className="orders-toolbar"><div><strong>{count} matching cake jobs</strong></div><div className="toolbar-actions"><RefreshButton loading={loading} onClick={()=>load(page,true)}/><button type="button" className="status-button" onClick={()=>navigate?.('Inventory')}>Inventory</button><button type="button" className="order-action" onClick={()=>newCake()}><Plus size={18}/> New cake job</button></div></div>
     <div className="workflow-controls"><SearchField value={search} onChange={value=>{setSearch(value);setPage(1)}} placeholder="Search customer or cake…"/><FilterPills options={statuses} value={filter} onChange={value=>{setFilter(value);setPage(1)}}/></div>
-    {!open && error && <div className="error" role="alert">{error}</div>}{notice && <div className="success-note" role="status">{notice}</div>}
+    {!open && error && <StatusMessage role="alert">{error}</StatusMessage>}{notice && <StatusMessage>{notice}</StatusMessage>}
     {open && <div className="order-modal-backdrop" onMouseDown={e => { if (e.target === e.currentTarget && !busy) setOpen(false); }}>
       <section className="order-editor order-modal" role="dialog" aria-modal="true" aria-labelledby="cake-form-title" ref={modal}>
         <div className="order-section-head"><h3 id="cake-form-title">{editing ? 'Edit cake job' : origin ? `Cake for ${origin.type}` : 'New cake job'}</h3><button type="button" className="status-button" disabled={busy} onClick={() => setOpen(false)}>✕ Close</button></div>
-        {error && <div className="error" role="alert">{error}</div>}
+        {error && <StatusMessage role="alert">{error}</StatusMessage>}
         <form className="order-form" onSubmit={save}>
           <label>Customer name<input ref={first} required readOnly={Boolean(origin)} maxLength={120} value={form.customerName} onChange={e => field('customerName', e.target.value)}/></label>
           <label>Contact (optional)<input readOnly={Boolean(origin)} maxLength={100} value={form.contact} onChange={e => field('contact', e.target.value)}/></label>

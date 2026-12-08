@@ -1,3 +1,4 @@
+import StatusMessage from './StatusMessage.jsx';
 import React, { useEffect, useRef, useState } from 'react';
 import { BarChart3, Download, RefreshCcw } from 'lucide-react';
 import SalesTrends, { groupTrend } from './SalesTrends.jsx';
@@ -105,8 +106,8 @@ export default function Reports({ request, active = true }) {
         <button className="primary" disabled={loading} onClick={load}><RefreshCcw size={16}/>{loading ? 'Loading…' : 'Generate report'}</button>
         <button className="status-button" disabled={!report || pending || loading || !!error} onClick={() => exportCsv(report, view, products)}><Download size={16}/>Export CSV</button>
       </div></div>
-      {error && <p role="alert">{error}</p>}
-      {pending && <p role="status">Date changes are awaiting Generate report.</p>}
+      {error && <StatusMessage role="alert">{error}</StatusMessage>}
+      {pending && <StatusMessage>Date changes are awaiting Generate report.</StatusMessage>}
       {report && <><h4>Report for {report.from} through {report.to}</h4><p>Compared with {report.comparison.from} through {report.comparison.to} · Philippine time</p>
         {report.undatedCount > 0 && <p><strong>{report.undatedCount} undated completed, paid {report.undatedCount === 1 ? 'order' : 'orders'} across all dates.</strong> These orders need a reporting date before they can appear in period totals.</p>}</>}
     </section>

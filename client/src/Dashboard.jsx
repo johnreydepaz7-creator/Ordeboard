@@ -1,3 +1,4 @@
+import StatusMessage from './StatusMessage.jsx';
 import React, { useEffect, useState } from 'react';
 import {
   ArrowRight, CalendarClock, CheckCircle2, Clock3, ClipboardList,
@@ -58,7 +59,7 @@ export default function Dashboard({ request, navigate, user, active = true }) {
         <button type="button" className="light-action main-action" onClick={() => navigate('Orders & Reservations', { tab: 'orders', create: true })}><Plus size={18}/> New order</button>
       </div>
     </section>
-    {error && <div className="error" role="alert">{error} <button className="inline-retry" type="button" onClick={() => setRefresh(n => n + 1)}>Retry</button></div>}
+    {error && <StatusMessage role="alert">{error} <button className="inline-retry" type="button" onClick={() => setRefresh(n => n + 1)}>Retry</button></StatusMessage>}
     <div className="dash-stat-grid" aria-label="Current workload">
       {tiles.map(tile => <button key={tile.label} type="button" className="dash-stat" onClick={() => navigate(tile.page || 'Orders & Reservations', tile.page ? {} : { tab: tile.tab, filter: tile.filter })}>
         <span className={'dash-stat-icon ' + tile.tint}><tile.icon size={19}/></span>

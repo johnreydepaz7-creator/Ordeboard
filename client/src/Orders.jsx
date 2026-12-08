@@ -1,3 +1,4 @@
+import StatusMessage from './StatusMessage.jsx';
 // Phase 2.1 order screen. Kept separate so Phase 1 authentication remains unchanged.
 import React, { useEffect, useRef, useState } from 'react';
 import { FilterPills, RefreshButton, SearchField, StatusPill, useDebouncedValue, OperationsHeader, OperationsRow } from './WorkflowUI.jsx';
@@ -195,7 +196,7 @@ export default function Orders({ request, navigate, intent, accountId, offline, 
   const subtotal = form.items.reduce((sum, item) => sum + (Number(item.quantity) || 0) * (Number(item.unitPrice) || 0), 0);
   return <div className="orders-module">
     <div className="orders-toolbar"><div>{!offline && <strong>{count} matching orders</strong>}</div><div className="toolbar-actions">{!offline && <RefreshButton loading={loading} onClick={() => load(page, true)}/>}<button type="button" className="order-action" disabled={busy} onClick={startCreate}><Plus size={18}/> {offline ? 'New order draft' : 'New order'}</button></div></div>
-    {draftError && <div className="error" role="alert">{draftError}</div>}
+    {draftError && <StatusMessage role="alert">{draftError}</StatusMessage>}
     {(drafts.length > 0 || offline) && <section className="order-drafts" aria-label="Order drafts">
       <h2>Drafts on this browser</h2>
       {drafts.length === 0 && <p>Saved drafts will appear here.</p>}
@@ -205,15 +206,15 @@ export default function Orders({ request, navigate, intent, accountId, offline, 
       </div>)}
     </section>}
     {!offline && <div className="workflow-controls"><SearchField value={search} onChange={value => { setSearch(value); setPage(1); }} placeholder="Search customer…"/><FilterPills options={STATUS} value={filter} onChange={value => { setFilter(value); setPage(1); }}/></div>}
-    {!offline && listError && !showForm && <div className="error" role="alert">{listError}</div>}
-    {error && !showForm && <div className="error" role="alert">{error}</div>}
-    {notice && <div className="success-note" role="status">{notice}</div>}
+    {!offline && listError && !showForm && <StatusMessage role="alert">{listError}</StatusMessage>}
+    {error && !showForm && <StatusMessage role="alert">{error}</StatusMessage>}
+    {!showForm && notice && <StatusMessage>{notice}</StatusMessage>}
     {showForm && <div className="order-modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget && !busy) setShowForm(false); }}>
       <section className="order-editor order-modal" role="dialog" aria-modal="true" aria-labelledby="order-modal-title" ref={modalRef}>
       <div className="order-section-head"><h3 id="order-modal-title">{editing ? 'Edit order' : editingDraft ? 'Review order draft' : offline ? 'New order draft' : 'Create order'}</h3><button type="button" className="status-button" disabled={busy} onClick={() => setShowForm(false)} aria-label="Close order form">✕ Close</button></div>
       {editingDraft && <p>Pending sync</p>}
-      {error && <div className="error" role="alert">{error}</div>}
-      {notice && <div className="success-note" role="status">{notice}</div>}
+      {error && <StatusMessage role="alert">{error}</StatusMessage>}
+      {notice && <StatusMessage>{notice}</StatusMessage>}
       <form onSubmit={save} className="order-form">
         <label>Customer name<input ref={firstFieldRef} required maxLength={120} value={form.customerName} onChange={e => setForm({ ...form, customerName: e.target.value })}/></label>
         <label>Contact (optional)<input maxLength={100} value={form.contact} onChange={e => setForm({ ...form, contact: e.target.value })}/></label>

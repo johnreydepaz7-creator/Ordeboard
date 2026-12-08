@@ -1,0 +1,30 @@
+.status-message-stack {
+  position: fixed;
+  left: max(12px, env(safe-area-inset-left));
+  bottom: max(12px, env(safe-area-inset-bottom));
+  z-index: 10000;
+  width: min(24rem, calc(100vw - 24px));
+  max-height: 45dvh;
+  overflow-y: auto;
+  display: grid;
+  gap: 6px;
+  pointer-events: none;
+}
+.status-message-box {
+  pointer-events: auto;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px;
+  background: var(--surface, white);
+  color: var(--ink, #242523);
+  border: 1px solid var(--control-line, #bbb);
+  border-left: 4px solid #53765e;
+  border-radius: 7px;
+  box-shadow: 0 3px 12px #0002;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.status-message-box[data-kind="alert"] { border-left-color: #b44130; }
+.status-message-box > button { border: 0; background: transparent; color: inherit; cursor: pointer; font-size: 20px; line-height: 1; padding: 2px 5px; }

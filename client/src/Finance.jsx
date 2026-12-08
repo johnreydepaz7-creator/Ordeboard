@@ -1,3 +1,4 @@
+import StatusMessage from './StatusMessage.jsx';
 import React, { useEffect, useRef, useState } from 'react';
 import { CalendarDays, Pencil, Plus } from 'lucide-react';
 import './finance.css';
@@ -106,7 +107,7 @@ export default function Finance({ request, active = true }) {
           <label>To<input type="date" value={to} onChange={event => setTo(event.target.value)}/></label>
         </div>
       </div>
-      {loadError && <p className="error" role="alert">{loadError}</p>}
+      {loadError && <StatusMessage role="alert">{loadError}</StatusMessage>}
       {hasCurrentSummary && <>
         <dl className="finance-metrics">
           <div><dt>Completed paid sales</dt><dd>{currency.format(summary.sales)}</dd></div>
@@ -122,7 +123,7 @@ export default function Finance({ request, active = true }) {
         </div>
         <p className="finance-note">{summary.note}</p>
       </>}
-      {!hasCurrentSummary && !loadError && <p role="status">Loading sales summary…</p>}
+      {!hasCurrentSummary && !loadError && <StatusMessage>Loading sales summary…</StatusMessage>}
     </section>
 
     <section className="staff-panel finance-panel" aria-labelledby="finance-expense-title">
@@ -154,8 +155,8 @@ export default function Finance({ request, active = true }) {
           <button className="primary" type="submit" disabled={busy}>{editing ? 'Save changes' : 'Save expense'}</button>
         </div>
       </form>
-      {error && <p className="error" role="alert">{error}</p>}
-      {notice && <p className="success-note" role="status">{notice}</p>}
+      {error && <StatusMessage role="alert">{error}</StatusMessage>}
+      {notice && <StatusMessage>{notice}</StatusMessage>}
     </section>
 
     <section className="staff-panel finance-panel" aria-labelledby="finance-ledger-title">

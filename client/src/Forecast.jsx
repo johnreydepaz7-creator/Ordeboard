@@ -1,3 +1,4 @@
+import StatusMessage from './StatusMessage.jsx';
 import React, { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Flame, TrendingUp } from 'lucide-react';
 import './forecast.css';
@@ -267,9 +268,9 @@ export default function Forecast({ request, active = true }) {
   if (!result) return <section className="report-panel">
     <h3><TrendingUp size={19} aria-hidden="true"/> Demand Forecast</h3>
     {error ? <>
-      <p className="error" role="alert">{error}</p>
+      <StatusMessage role="alert">{error}</StatusMessage>
       <button type="button" className="status-button" onClick={() => setRefresh(value => value + 1)}>Retry</button>
-    </> : <p role="status">Loading demand forecast…</p>}
+    </> : <StatusMessage>Loading demand forecast…</StatusMessage>}
   </section>;
 
   const currentMonth = result.today.slice(0, 7);
@@ -290,7 +291,7 @@ export default function Forecast({ request, active = true }) {
       <h3 id="demand-forecast-title"><TrendingUp size={19} aria-hidden="true"/> Demand Forecast</h3>
       <button className="status-button" type="button" onClick={() => setMonth(null)}>Today</button>
     </header>
-    {error && <p className="error" role="alert">{error} <button type="button" className="status-button" onClick={() => setRefresh(value => value + 1)}>Retry</button></p>}
+    {error && <StatusMessage role="alert">{error} <button type="button" className="status-button" onClick={() => setRefresh(value => value + 1)}>Retry</button></StatusMessage>}
     <MonthSummary key={nextMonth} month={nextMonth} records={result.days} historical={result.historicalMonth} accuracy={result.accuracy} comparisons={result.comparisons}/>
     {result.reminders.map(day => <p key={day.date}>{day.date === result.today ? 'Today' : 'In one week'}, {shortDate.format(Date.parse(day.date))}:
       {' '}{day.history.length === 1 ? `${orderCount(day.history[0].orders)} completed on this date in ${day.history[0].date.slice(0, 4)}` :
@@ -312,7 +313,7 @@ export default function Forecast({ request, active = true }) {
     </div>
     {result.month === visibleMonth
       ? <ForecastCalendar weeks={weeks} today={result.today} label={label} onSelect={setSelectedDay}/>
-      : !error && <p role="status">Loading month…</p>}
+      : !error && <StatusMessage>Loading month…</StatusMessage>}
     <CalendarLegend ready={weeks.flat().some(day => day?.prediction)} unavailable={weeks.flat().some(day => day && !day.prediction)}/>
     {active && selectedDay && <DayDetails day={selectedDay} today={result.today} onClose={() => setSelectedDay(null)}/>}
   </section>;
