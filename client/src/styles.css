@@ -717,9 +717,28 @@ body { color:var(--ink); }
   background: var(--surface-tint);
 }
 .product-picker { min-width: 0; margin: 0; padding: 0; border: 0; }
-.product-picker legend { padding: 0; margin-bottom: 8px; font-size: 14px; font-weight: 700; }
-.product-picker .product-categories { flex-wrap: wrap; overflow: visible; margin: 0 0 10px; }
-.product-categories button { min-height: 36px; padding: 7px 12px; font-size: 13px; }
+.product-picker legend { padding: 0; margin-bottom: 8px; color: var(--ink); font-size: 15px; font-weight: 750; }
+.product-picker .product-categories {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 14px;
+  padding: 0;
+  overflow: visible;
+}
+.product-categories button {
+  min-height: 44px;
+  padding: 8px;
+  border-color: var(--control-line);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 750;
+}
+.product-categories button:hover:not(.selected) { border-color: var(--accent); }
+.product-categories button.selected { border-color: var(--accent); background: var(--accent); color: #fff; }
+.product-categories button:focus-visible { outline: 2px solid var(--accent-hover); outline-offset: 2px; }
 .product-fields, .product-line-fields {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr));
@@ -730,4 +749,5 @@ body { color:var(--ink); }
 .product-line-fields button { justify-self: start; }
 @media (max-width: 520px) {
   .dash-analytics-kpis { grid-template-columns: 1fr; gap: 6px; }
+  .product-picker .product-categories { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
