@@ -3,7 +3,7 @@ import DashboardAnalytics from './DashboardAnalytics.jsx';
 import React, { useEffect, useState } from 'react';
 import {
   ArrowRight, CalendarClock, CheckCircle2, Clock3, ClipboardList,
-  Package, Plus, RefreshCw, CakeSlice,
+  Package, RefreshCw, CakeSlice,
 } from 'lucide-react';
 
 // This dashboard shows real MongoDB work, not demonstration numbers.
@@ -53,15 +53,6 @@ export default function Dashboard({ request, navigate, user, active = true }) {
   ];
 
   return <div className="dashboard-workspace">
-    <section className="dash-welcome">
-      <div>
-        <h2>Shift overview</h2>
-      </div>
-      <div className="dash-welcome-actions">
-        <button type="button" className="light-action" onClick={() => navigate('Orders & Reservations', { tab: 'reservations', create: true })}><CalendarClock size={17}/> New reservation</button>
-        <button type="button" className="light-action main-action" onClick={() => navigate('Orders & Reservations', { tab: 'orders', create: true })}><Plus size={18}/> New order</button>
-      </div>
-    </section>
     {error && <StatusMessage role="alert">{error} <button className="inline-retry" type="button" onClick={() => setRefresh(n => n + 1)}>Retry</button></StatusMessage>}
     <div className="dash-stat-grid" aria-label="Current workload">
       {tiles.map(tile => <button key={tile.label} type="button" className="dash-stat" onClick={() => navigate(tile.page || 'Orders & Reservations', tile.page ? {} : { tab: tile.tab, filter: tile.filter })}>
