@@ -1,11 +1,13 @@
 // One order document contains the customer, purchased items and current workflow state.
 import mongoose from 'mongoose';
+import { productSelectionSchema } from './productSelection.js';
 export const completedUnpaidFilter = { status: 'Completed', paymentStatus: 'Unpaid' };
 
 const itemSchema = new mongoose.Schema({
   name: { type: String, required: true, trim: true, maxlength: 120 },
   quantity: { type: Number, required: true, min: 1, max: 10000 },
   unitPrice: { type: Number, required: true, min: 0.01, max: 10000000 },
+  productSelection: productSelectionSchema,
 }, { _id: false });
 const orderSchema = new mongoose.Schema({
   customerName: { type: String, required: true, trim: true, maxlength: 120 },

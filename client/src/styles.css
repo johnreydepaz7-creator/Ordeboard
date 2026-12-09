@@ -707,6 +707,26 @@ body { color:var(--ink); }
 .dash-unpaid-head { border-bottom: 0; }
 .dash-unpaid-details span { color: var(--muted); font-size: 12px; }
 .dash-unpaid-details strong { font-size: 13px; }
+.product-line {
+  min-width: 0;
+  display: grid;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--surface-tint);
+}
+.product-picker { min-width: 0; margin: 0; padding: 0; border: 0; }
+.product-picker legend { padding: 0; margin-bottom: 6px; font-size: 12px; font-weight: 700; }
+.product-picker .product-categories { flex-wrap: wrap; overflow: visible; margin: 0 0 10px; }
+.product-fields, .product-line-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr));
+  gap: 8px;
+}
+.product-dedication { grid-column: 1 / -1; }
+.product-line-fields { align-items: end; }
+.product-line-fields button { justify-self: start; }
 @media (max-width: 520px) {
   .dash-analytics-kpis { grid-template-columns: 1fr; gap: 6px; }
 }

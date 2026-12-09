@@ -2,6 +2,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import Reservation from '../models/Reservation.js';
+import { productSelectionFields } from '../models/productSelection.js';
 import CakeJob from '../models/CakeJob.js';
 import { requireAuth } from '../middleware/auth.js';
 const router=Router();
@@ -10,6 +11,7 @@ const statuses=['Reserved','Confirmed','Collected','Cancelled'];
 const fields=z.object({
  customerName:z.string().trim().min(1).max(120),contact:z.string().trim().max(100),
  description:z.string().trim().min(1).max(300),quantity:z.number().int().min(1).max(10000),
+ productSelection:productSelectionFields.nullable().optional(),
  pickupAt:z.string().datetime({offset:true}),notes:z.string().trim().max(1000),
 }).strict();
 const validId=id=>/^[a-f\d]{24}$/i.test(id);
@@ -21,6 +23,7 @@ function view(reservation) {
   customerName: reservation.customerName,
   contact: reservation.contact,
   description: reservation.description,
+  productSelection: reservation.productSelection,
   quantity: reservation.quantity,
   pickupAt: reservation.pickupAt,
   notes: reservation.notes,

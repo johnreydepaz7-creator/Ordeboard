@@ -63,7 +63,7 @@ export function saveDraft(accountId, key, form, { existing = false } = {}) {
   const { customerName, contact, source, items, notes, paymentStatus, fulfillmentAt } = form;
   localStorage.setItem(storageKey, JSON.stringify({
     customerName, contact, source, notes, paymentStatus, fulfillmentAt,
-    items: items.map(({ name, quantity, unitPrice }) => ({ name, quantity, unitPrice })),
+    items: items.map(({ name, quantity, unitPrice, productSelection }) => ({ name, quantity, unitPrice, productSelection })),
   }));
 }
 

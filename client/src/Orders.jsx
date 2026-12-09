@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { FilterPills, RefreshButton, SearchField, StatusPill, useDebouncedValue, OperationsHeader, OperationsRow } from './WorkflowUI.jsx';
 import { Plus, ArrowRight } from 'lucide-react';
 import { isDraftStorageKey, readDrafts, removeDraft, saveDraft } from './offlineOrders.js';
+import ProductPicker, { describeProduct } from './ProductPicker.jsx';
 
 const STATUS = ['All', 'Pending', 'Active', 'Confirmed', 'In production', 'Ready', 'Completed', 'Completed unpaid', 'Cancelled'];
 const NEXT = { Pending: ['Confirmed', 'Cancelled'], Confirmed: ['In production', 'Cancelled'], 'In production': ['Ready', 'Cancelled'], Ready: ['Completed', 'Cancelled'] };
@@ -104,11 +105,11 @@ export default function Orders({ request, navigate, intent, accountId, offline, 
     return () => window.clearInterval(timer);
   }, [active, offline, busy, showForm, page, filter, debouncedSearch]);
   useEffect(() => { if (!intent?.nonce) return; if (intent.filter) setFilter(intent.filter); if (intent.search !== undefined) { setSearch(intent.search); setPage(1); } if (intent.create) startCreate(); }, [intent?.nonce]);
-  function changeItem(index, field, value) {
-    setForm(previous => ({ ...previous, items: previous.items.map((item, i) => i === index ? { ...item, [field]: value } : item) }));
+  function changeItem(index, changes) {
+    setForm(previous => ({ ...previous, items: previous.items.map((item, i) => i === index ? { ...item, ...changes } : item) }));
   }
   function startCreate() { creationKey.current = crypto.randomUUID(); setEditing(null); setEditingDraft(false); setForm(BLANK); setError(''); setNotice(''); setShowForm(true); }
-  function startEdit(order) { setEditing(order.id); setEditingDraft(false); setForm({ customerName: order.customerName, contact: order.contact, source: order.source, items: order.items.map(i => ({ name: i.name, quantity: i.quantity, unitPrice: i.unitPrice })), notes: order.notes, paymentStatus: order.paymentStatus, fulfillmentAt: order.fulfillmentAt ? localInput(order.fulfillmentAt) : '' }); setError(''); setNotice(''); setShowForm(true); }
+  function startEdit(order) { setEditing(order.id); setEditingDraft(false); setForm({ customerName: order.customerName, contact: order.contact, source: order.source, items: order.items.map(({ name, quantity, unitPrice, productSelection }) => ({ name, quantity, unitPrice, productSelection })), notes: order.notes, paymentStatus: order.paymentStatus, fulfillmentAt: order.fulfillmentAt ? localInput(order.fulfillmentAt) : '' }); setError(''); setNotice(''); setShowForm(true); }
   function openDraft(draft) {
     creationKey.current = draft.key;
     setEditing(null);
@@ -146,7 +147,16 @@ export default function Orders({ request, navigate, intent, accountId, offline, 
       if (form.items.some(i => !Number.isFinite(Number(i.unitPrice)) || Number(i.unitPrice) <= 0)) {
         throw new Error('Every product needs a unit price greater than ₱0.00.');
       }
-      const payload = { ...form, fulfillmentAt: form.fulfillmentAt ? new Date(form.fulfillmentAt).toISOString() : null, items: form.items.map(i => ({ name: i.name.trim(), quantity: Number(i.quantity), unitPrice: Number(i.unitPrice) })) };
+      const payload = {
+        ...form,
+        fulfillmentAt: form.fulfillmentAt ? new Date(form.fulfillmentAt).toISOString() : null,
+        items: form.items.map(item => ({
+          name: item.name.trim(),
+          quantity: Number(item.quantity),
+          unitPrice: Number(item.unitPrice),
+          productSelection: item.productSelection?.productId ? item.productSelection : undefined,
+        })),
+      };
       const result = await request(editing ? `/api/orders/${editing}` : '/api/orders', {
         method: editing ? 'PATCH' : 'POST',
         headers: { 'Content-Type': 'application/json', ...(!editing ? { 'Idempotency-Key': key, 'Draft-Account': accountId } : {}) },
@@ -220,11 +230,15 @@ export default function Orders({ request, navigate, intent, accountId, offline, 
         <label>Contact (optional)<input maxLength={100} value={form.contact} onChange={e => setForm({ ...form, contact: e.target.value })}/></label>
         <label>Order source<select value={form.source} onChange={e => setForm({ ...form, source: e.target.value })}>{['Walk-in','Phone','Facebook','Delivery app','Other'].map(s => <option key={s}>{s}</option>)}</select></label>
         <label>Payment status<select value={form.paymentStatus} onChange={e => setForm({ ...form, paymentStatus: e.target.value })}>{['Unpaid','Partially paid','Paid'].map(s => <option key={s}>{s}</option>)}</select></label>
-        <div className="order-items"><strong>Order items</strong>{form.items.map((item, index) => <div className="order-item" key={index}>
-          <label>Product<input required maxLength={120} value={item.name} onChange={e => changeItem(index, 'name', e.target.value)}/></label>
-          <label>Quantity<input type="number" min="1" max="10000" step="1" required value={item.quantity} onChange={e => changeItem(index, 'quantity', e.target.value)}/></label>
-          <label>Unit price (₱)<input type="number" min="0.01" max="10000000" step="0.01" required value={item.unitPrice} onChange={e => changeItem(index, 'unitPrice', e.target.value)}/></label>
-          <button type="button" className="status-button" disabled={form.items.length === 1} onClick={() => setForm({ ...form, items: form.items.filter((_, i) => i !== index) })}>Remove</button>
+        <div className="order-items"><strong>Order items</strong>{form.items.map((item, index) => <div className="product-line" key={index}>
+          <ProductPicker name={item.name} selection={item.productSelection} onChange={({ name, selection, price }) => changeItem(index, {
+            name, productSelection: selection, ...(price !== undefined && { unitPrice: price }),
+          })}/>
+          <div className="product-line-fields">
+            <label>Quantity<input type="number" min="1" max="10000" step="1" required value={item.quantity} onChange={e => changeItem(index, { quantity: e.target.value })}/></label>
+            <label>Unit price (₱)<input type="number" min="0.01" max="10000000" step="0.01" required value={item.unitPrice} onChange={e => changeItem(index, { unitPrice: e.target.value })}/></label>
+            <button type="button" className="status-button" disabled={form.items.length === 1} onClick={() => setForm({ ...form, items: form.items.filter((_, i) => i !== index) })}>Remove</button>
+          </div>
         </div>)}<button type="button" className="status-button" disabled={form.items.length >= 30} onClick={() => setForm({ ...form, items: [...form.items, { name: '', quantity: 1, unitPrice: '' }] })}>+ Add product</button></div>
         <label>Needed by (optional)<input type="datetime-local" value={form.fulfillmentAt} min={localInput(Date.now())} onChange={e => setForm({ ...form, fulfillmentAt: e.target.value })}/></label>
         <label className="order-wide">Notes (optional)<textarea rows="3" maxLength={1000} value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })}/></label>
@@ -245,12 +259,12 @@ export default function Orders({ request, navigate, intent, accountId, offline, 
         : orders.map(order => <OperationsRow key={order.id}
             customer={order.customerName}
             subline={[order.source, order.contact].filter(Boolean).join(' · ')}
-            details={order.items.map(item => `${item.quantity} × ${item.name}`).join(' · ')}
+            details={order.items.map(item => `${item.quantity} × ${describeProduct(item.name, item.productSelection)}`).join(' · ')}
             note={[order.fulfillmentAt ? `Needed: ${new Date(order.fulfillmentAt).toLocaleString('en-PH', {dateStyle:'short',timeStyle:'short'})}` : '', order.notes ? `Note: ${order.notes}` : ''].filter(Boolean).join(' · ')}
             when={<><strong>{money(order.total)}</strong><small>{new Date(order.createdAt).toLocaleDateString('en-PH', { month:'short', day:'numeric', year:'numeric' })}</small></>}
             status={<><StatusPill status={order.status}/><small>{order.paymentStatus}</small></>}
             actions={<>
-              {order.cake ? <button type="button" className="status-button" onClick={() => navigate?.('Cake Production', {search: order.customerName})}>Cake: {order.cake.status}</button> : ['Confirmed','In production'].includes(order.status) ? <button type="button" className="next-action" onClick={() => navigate?.('Cake Production', {create:true, source:{type:'order', id:order.id, customerName:order.customerName, contact:order.contact, description:order.items.map(i=>i.name).join(', ').slice(0,300), quantity:order.items.reduce((n,i)=>n+i.quantity,0), dueAt:order.fulfillmentAt}})}>Send to cake</button> : null}
+              {order.cake ? <button type="button" className="status-button" onClick={() => navigate?.('Cake Production', {search: order.customerName})}>Cake: {order.cake.status}</button> : ['Confirmed','In production'].includes(order.status) ? <button type="button" className="next-action" onClick={() => navigate?.('Cake Production', {create:true, source:{type:'order', id:order.id, customerName:order.customerName, contact:order.contact, description:order.items.map(i=>describeProduct(i.name, i.productSelection)).join(', ').slice(0,300), quantity:order.items.reduce((n,i)=>n+i.quantity,0), dueAt:order.fulfillmentAt}})}>Send to cake</button> : null}
               {(NEXT[order.status] || []).filter(status => status !== 'Cancelled' && !(order.cake && ['In production','Ready'].includes(status))).map(status =>
                 <button key={status} type="button" className="next-action" disabled={busy} onClick={() => changeStatus(order, status)}>
                   {status === 'Confirmed' ? 'Confirm' : status === 'In production' ? 'Start production' : status === 'Ready' ? 'Mark ready' : 'Complete'} <ArrowRight size={14}/>

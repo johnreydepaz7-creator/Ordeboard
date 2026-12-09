@@ -2,13 +2,14 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import Order, { completedUnpaidFilter } from '../models/Order.js';
+import { productSelectionFields } from '../models/productSelection.js';
 import CakeJob from '../models/CakeJob.js';
 import { requireAuth } from '../middleware/auth.js';
 const router = Router();
 router.use(requireAuth);
 const statuses = ['Pending', 'Confirmed', 'In production', 'Ready', 'Completed', 'Cancelled'];
 const payments = ['Unpaid', 'Partially paid', 'Paid'];
-const item = z.object({ name: z.string().trim().min(1).max(120), quantity: z.number().int().min(1).max(10000), unitPrice: z.number().finite().min(0.01).max(10000000) }).strict();
+const item = z.object({ name: z.string().trim().min(1).max(120), quantity: z.number().int().min(1).max(10000), unitPrice: z.number().finite().min(0.01).max(10000000), productSelection: productSelectionFields.optional() }).strict();
 const fields = z.object({
   customerName: z.string().trim().min(1).max(120),
   contact: z.string().trim().max(100).default(''),
