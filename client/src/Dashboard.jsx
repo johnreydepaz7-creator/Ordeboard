@@ -1,4 +1,5 @@
 import StatusMessage from './StatusMessage.jsx';
+import DashboardAnalytics from './DashboardAnalytics.jsx';
 import React, { useEffect, useState } from 'react';
 import {
   ArrowRight, CalendarClock, CheckCircle2, Clock3, ClipboardList,
@@ -24,24 +25,26 @@ export default function Dashboard({ request, navigate, user, active = true }) {
   const [refresh, setRefresh] = useState(0);
 
   useEffect(() => {
-    let active = true;
+    if (!active) return;
+    let subscribed = true;
     async function load(quiet = false) {
       if (!quiet) setLoading(true);
       else setUpdating(true);
       try {
         const result = await request('/api/dashboard', quiet || data ? { refresh: true } : {});
-        if (active) { setData(result); setError(''); }
-      } catch (e) { if (active) setError(e.message); }
-      finally { if (active) { setLoading(false); setUpdating(false); } }
+        if (subscribed) { setData(result); setError(''); }
+      } catch (e) { if (subscribed) setError(e.message); }
+      finally { if (subscribed) { setLoading(false); setUpdating(false); } }
     }
     load(refresh > 0 && data !== null);
-    const timer = active ? window.setInterval(() => {
+    const timer = window.setInterval(() => {
       if (document.visibilityState === 'visible') load(true);
-    }, 45000) : null;
-    return () => { active = false; window.clearInterval(timer); };
+    }, 45000);
+    return () => { subscribed = false; window.clearInterval(timer); };
   }, [request, refresh, active]);
 
   const summary = data?.summary;
+  const unpaid = data?.unpaidCompleted;
   const tiles = [
     { label: 'New orders', value: summary?.pendingOrders, detail: 'Waiting for confirmation', icon: ClipboardList, filter: 'Pending', tab: 'orders', tint: 'orange' },
     { label: 'In progress', value: summary?.activeOrders, detail: 'Confirmed or being prepared', icon: Clock3, filter: 'Active', tab: 'orders', tint: 'blue' },
@@ -68,6 +71,19 @@ export default function Dashboard({ request, navigate, user, active = true }) {
         <span className="dash-stat-desc">{tile.detail}</span>
       </button>)}
     </div>
+    {user.role === 'owner' && <DashboardAnalytics request={request} navigate={navigate} active={active} refresh={refresh}/>}
+    {user.role === 'owner' && <section className="work-panel" aria-labelledby="dash-unpaid-title">
+      <div className="work-panel-head dash-unpaid-head">
+        <div className="dash-unpaid-details">
+          <h3 id="dash-unpaid-title">Unpaid completed orders</h3>
+          <span>{unpaid ? `${unpaid.count} ${unpaid.count === 1 ? 'order' : 'orders'} marked Unpaid` : '— orders'}</span>
+          <strong>{unpaid ? `${peso(unpaid.outstanding)} outstanding` : '— outstanding'}</strong>
+        </div>
+        <button className="text-action" type="button" onClick={() => navigate('Orders & Reservations', {
+          tab: 'orders', filter: 'Completed unpaid', search: '',
+        })}>View unpaid orders <ArrowRight size={16}/></button>
+      </div>
+    </section>}
     <div className="dash-main-grid">
       <section className="work-panel">
         <div className="work-panel-head"><div><h3>Needs attention</h3></div><button className="text-action" type="button" onClick={() => navigate('Orders & Reservations', { tab: 'orders' })}>All orders <ArrowRight size={16}/></button></div>

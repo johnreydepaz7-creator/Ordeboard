@@ -1,5 +1,7 @@
 // One order document contains the customer, purchased items and current workflow state.
 import mongoose from 'mongoose';
+export const completedUnpaidFilter = { status: 'Completed', paymentStatus: 'Unpaid' };
+
 const itemSchema = new mongoose.Schema({
   name: { type: String, required: true, trim: true, maxlength: 120 },
   quantity: { type: Number, required: true, min: 1, max: 10000 },

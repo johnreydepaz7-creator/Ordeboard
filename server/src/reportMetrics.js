@@ -2,15 +2,17 @@ const DAY = 86400000;
 const iso = date => date.toISOString().slice(0, 10);
 const cents = amount => Math.round(amount * 100);
 
-export function comparisonPeriod(from, to) {
+export function comparisonPeriod(from, to, mode = 'auto') {
   const start = new Date(from);
   const end = new Date(to);
-  if (start.getUTCDate() === 1 && from.slice(0, 7) === to.slice(0, 7)) {
+  if (mode !== 'previous-days' && start.getUTCDate() === 1 && from.slice(0, 7) === to.slice(0, 7)) {
     const previousEnd = new Date(start.getTime() - DAY);
     const previousStart = new Date(previousEnd);
     previousStart.setUTCDate(1);
     const lastOfMonth = new Date(end.getTime() + DAY).getUTCDate() === 1;
-    if (!lastOfMonth) previousEnd.setUTCDate(Math.min(end.getUTCDate(), previousEnd.getUTCDate()));
+    if (mode === 'month-to-date' || !lastOfMonth) {
+      previousEnd.setUTCDate(Math.min(end.getUTCDate(), previousEnd.getUTCDate()));
+    }
     return { from: iso(previousStart), to: iso(previousEnd) };
   }
   const length = end - start + DAY;

@@ -5,7 +5,7 @@ import { FilterPills, RefreshButton, SearchField, StatusPill, useDebouncedValue,
 import { Plus, ArrowRight } from 'lucide-react';
 import { isDraftStorageKey, readDrafts, removeDraft, saveDraft } from './offlineOrders.js';
 
-const STATUS = ['All', 'Pending', 'Active', 'Confirmed', 'In production', 'Ready', 'Completed', 'Cancelled'];
+const STATUS = ['All', 'Pending', 'Active', 'Confirmed', 'In production', 'Ready', 'Completed', 'Completed unpaid', 'Cancelled'];
 const NEXT = { Pending: ['Confirmed', 'Cancelled'], Confirmed: ['In production', 'Cancelled'], 'In production': ['Ready', 'Cancelled'], Ready: ['Completed', 'Cancelled'] };
 const BLANK = { customerName: '', contact: '', source: 'Walk-in', items: [{ name: '', quantity: 1, unitPrice: '' }], notes: '', paymentStatus: 'Unpaid', fulfillmentAt: '' };
 const localInput = value => { const d = new Date(value); return new Date(d.getTime() - d.getTimezoneOffset()*60000).toISOString().slice(0,16); };

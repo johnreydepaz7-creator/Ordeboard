@@ -728,3 +728,20 @@ body { color:var(--ink); }
   outline-offset: 1px;
 }
 .report-trends .report-bars { border-bottom: 1px solid var(--control-line); }
+
+.dash-analytics-head { flex-wrap: wrap; }
+.dash-analytics-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.dash-analytics-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 12px; }
+.dash-analytics-status { margin: 0; color: var(--muted); font-size: 12px; }
+.dash-analytics-status .inline-retry { margin-inline-start: 8px; }
+.dash-analytics-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.dash-analytics-kpis .report-kpi { padding: 12px; gap: 5px; background: var(--surface-tint); }
+.dash-analytics .report-trends .report-daily { min-height: 110px; }
+.dash-analytics .report-trends .report-bars { height: 84px; }
+.dash-unpaid-head, .dash-unpaid-details { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.dash-unpaid-head { border-bottom: 0; }
+.dash-unpaid-details span { color: var(--muted); font-size: 12px; }
+.dash-unpaid-details strong { font-size: 13px; }
+@media (max-width: 520px) {
+  .dash-analytics-kpis { grid-template-columns: 1fr; gap: 6px; }
+}

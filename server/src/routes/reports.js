@@ -34,10 +34,14 @@ const sortTotals = obj => Object.entries(obj).map(([name, cents]) => ({ name, am
 router.get('/overview', async (req, res, next) => {
   const dates = range(req, res);
   if (!dates) return;
+  const mode = req.query.comparison;
+  if (mode !== undefined && mode !== 'previous-days' && mode !== 'month-to-date') {
+    return res.status(400).json({ message: 'Choose a valid comparison period.' });
+  }
   try {
     // Revenue here is the stated order total for completed AND fully paid orders.
     // paidCompletedAt is the first qualifying event, not the most recent edit time.
-    const prior = comparisonPeriod(dates.from, dates.to);
+    const prior = comparisonPeriod(dates.from, dates.to, mode);
     const paid = { status: 'Completed', paymentStatus: 'Paid' };
     const previousStart = new Date(prior.from + 'T00:00:00+08:00');
     const previousEnd = new Date(new Date(prior.to + 'T00:00:00+08:00').getTime() + 86400000);

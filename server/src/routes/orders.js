@@ -1,7 +1,7 @@
 // Protected order operations: every request must have an active Phase 1 session.
 import { Router } from 'express';
 import { z } from 'zod';
-import Order from '../models/Order.js';
+import Order, { completedUnpaidFilter } from '../models/Order.js';
 import CakeJob from '../models/CakeJob.js';
 import { requireAuth } from '../middleware/auth.js';
 const router = Router();
@@ -29,11 +29,12 @@ function mapOrder(order) {
 // Paginate to prevent a large business history overwhelming browsers.
 router.get('/', async (req, res, next) => {
   try {
-    const parsed = z.object({ status: z.enum(['All', 'Active', ...statuses]).default('All'), search: z.string().trim().max(100).default(''), page: z.coerce.number().int().min(1).max(100000).default(1) }).strict().safeParse(req.query);
+    const parsed = z.object({ status: z.enum(['All', 'Active', 'Completed unpaid', ...statuses]).default('All'), search: z.string().trim().max(100).default(''), page: z.coerce.number().int().min(1).max(100000).default(1) }).strict().safeParse(req.query);
     if (!parsed.success) return res.status(400).json({ message: 'Invalid order filters.' });
     const { status, search, page } = parsed.data;
     const filter = {};
     if (status === 'Active') filter.status = { $in: ['Confirmed', 'In production'] };
+    else if (status === 'Completed unpaid') Object.assign(filter, completedUnpaidFilter);
     else if (status !== 'All') filter.status = status;
     // Escape regex metacharacters: customer text is not executable regex syntax.
     if (search) filter.customerName = { $regex: search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' };

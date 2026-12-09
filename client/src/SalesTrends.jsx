@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 
 const dayMs = 86_400_000;
 const shortDate = new Intl.DateTimeFormat('en-PH', { month: 'short', day: 'numeric', timeZone: 'UTC' });
@@ -47,9 +47,10 @@ function periodLabel(period) {
     : fullDate.formatRange(period.from, period.to);
 }
 
-export default function SalesTrends({ report, view, setView, onRecords }) {
-  const [selectedIndex, setSelectedIndex] = useState(0);
+export default function SalesTrends({ report, view, setView, onRecords, title = 'Sales trends' }) {
+  const titleId = useId();
   const periods = groupTrend(report, view);
+  const [selectedIndex, setSelectedIndex] = useState(() => setView ? 0 : periods.length - 1);
   const selected = periods[selectedIndex];
   const peak = Math.max(1, ...periods.flatMap(period => [period.sales, period.expenses]));
 
@@ -70,10 +71,10 @@ export default function SalesTrends({ report, view, setView, onRecords }) {
     }
   }
 
-  return <section className="report-panel report-trends" aria-labelledby="report-trends-title">
+  return <section className="report-panel report-trends" aria-labelledby={titleId}>
     <div className="report-trends-header">
-      <h3 id="report-trends-title">Sales trends</h3>
-      <div className="report-trends-views" role="group" aria-label="Sales trend view">
+      <h3 id={titleId}>{title}</h3>
+      {setView && <div className="report-trends-views" role="group" aria-label="Sales trend view">
         {views.map(option => <button
           type="button"
           className="status-button"
@@ -86,7 +87,7 @@ export default function SalesTrends({ report, view, setView, onRecords }) {
             }
           }}
         >{option}</button>)}
-      </div>
+      </div>}
     </div>
     <div className="report-trends-details" aria-live="polite" aria-atomic="true">
       <strong>{periodLabel(selected)}</strong>
@@ -95,7 +96,7 @@ export default function SalesTrends({ report, view, setView, onRecords }) {
         <div><dt>Expenses</dt><dd>{peso.format(selected.expenses / 100)}</dd></div>
         <div><dt>Paid orders</dt><dd>{number.format(selected.orders)}</dd></div>
       </dl>
-      <button className="status-button" onClick={() => onRecords({ title: periodLabel(selected), from: new Date(selected.from).toISOString().slice(0, 10), to: new Date(selected.to).toISOString().slice(0, 10) })}>View records</button>
+      {onRecords && <button className="status-button" onClick={() => onRecords({ title: periodLabel(selected), from: new Date(selected.from).toISOString().slice(0, 10), to: new Date(selected.to).toISOString().slice(0, 10) })}>View records</button>}
     </div>
     {report.trend.length === 0 && <p>No sales or expenses recorded for this date range.</p>}
     <div className="report-legend"><span>■ Sales</span><span>■ Expenses</span></div>
