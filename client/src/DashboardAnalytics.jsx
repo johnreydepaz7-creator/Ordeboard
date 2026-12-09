@@ -8,9 +8,11 @@ const peso = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP'
 const signedPeso = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP', signDisplay: 'exceptZero' });
 const signedPercent = new Intl.NumberFormat('en-PH', { style: 'percent', maximumFractionDigits: 1, signDisplay: 'exceptZero' });
 const dateLabel = new Intl.DateTimeFormat('en-PH', { dateStyle: 'medium', timeZone: 'UTC' });
+const monthToDate = { id: 'month', label: 'Month to date', view: 'Weekly', comparison: 'month-to-date' };
 const periods = [
-  { id: 'week', label: 'Last 7 days', view: 'Daily', comparison: 'previous-days' },
-  { id: 'month', label: 'Month to date', view: 'Weekly', comparison: 'month-to-date' },
+  { id: 'today', label: 'Today', view: 'Daily', comparison: 'previous-days', daysBack: 0 },
+  { id: 'week', label: 'Last 7 days', view: 'Daily', comparison: 'previous-days', daysBack: 6 },
+  monthToDate,
 ];
 
 function formatChange(current, previous) {
@@ -26,7 +28,7 @@ const metrics = [
 ];
 
 export default function DashboardAnalytics({ request, navigate, active, refresh }) {
-  const [period, setPeriod] = useState(periods[1]);
+  const [period, setPeriod] = useState(monthToDate);
   const [result, setResult] = useState(null);
   const [retry, setRetry] = useState(0);
   const current = result?.period === period.id ? result : null;
@@ -38,9 +40,9 @@ export default function DashboardAnalytics({ request, navigate, active, refresh 
     async function load(force) {
       const now = Date.now() + manilaOffset;
       const to = new Date(now).toISOString().slice(0, 10);
-      const from = period.id === 'week'
-        ? new Date(now - 6 * dayMs).toISOString().slice(0, 10)
-        : to.slice(0, 7) + '-01';
+      const from = period.daysBack === undefined
+        ? to.slice(0, 7) + '-01'
+        : new Date(now - period.daysBack * dayMs).toISOString().slice(0, 10);
       try {
         const report = await request(`/api/reports/overview?from=${from}&to=${to}&comparison=${period.comparison}`, { refresh: force });
         if (subscribed) setResult({ period: period.id, report });
